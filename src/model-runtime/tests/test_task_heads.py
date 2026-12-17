@@ -510,6 +510,22 @@ def test_verification_is_local_unless_a_pin_matches(monkeypatch, packages, tmp_p
         family.verify(ref)
 
 
+def test_verify_rejects_duplicate_numeric_label_indices(packages, tmp_path):
+    import json
+    import shutil
+
+    copy = tmp_path / "duplicate-label-indices"
+    shutil.copytree(packages["sequence"], copy)
+
+    config_path = copy / "config.json"
+    config = json.loads(config_path.read_text())
+    config["id2label"] = {"0": "NEGATIVE", "00": "SHADOW", "1": "POSITIVE"}
+    config_path.write_text(json.dumps(config))
+
+    with pytest.raises(PackageError, match="duplicate numeric indices"):
+        TaskHeadsFamily().verify(PackageRef(root=copy))
+
+
 def test_unservable_checkpoints_are_refused(packages, tmp_path):
     import json
     import shutil
